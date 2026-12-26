@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣政府採購雷達 / Taiwan Procurement Radar</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c2430;--muted:#5b6774;--accent:#7a3b06;--accent2:#0b6e4f;--border:#d9dee5;--flag:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--accent);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0}header .sub{font-size:13px;opacity:.92}
+button,select,input{font:inherit;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+button{cursor:pointer;background:var(--accent);color:#fff;border-color:var(--accent)}
+button.secondary{background:#fff;color:var(--text);border-color:var(--border)}
+button.danger{background:#fff;color:var(--flag);border-color:var(--flag)}
+main{max-width:1180px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.grow{flex:1 1 180px}.muted{color:var(--muted);font-size:13px}.small{font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-top:1px solid var(--border);padding:6px;text-align:left;vertical-align:top}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;color:#fff;background:#888;margin-right:4px}
+.badge.flag{background:var(--flag)}.badge.award{background:var(--accent2)}.badge.tender{background:#2456a6}
+.scroll{max-height:60vh;overflow:auto}
+a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="t-title"></h1>
+    <div class="sub" id="t-subtitle"></div>
+  </div>
+  <div class="row" style="margin:0">
+    <select id="lang"><option value="zh">繁體中文</option><option value="en">English</option></select>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2 id="t-source-h"></h2>
+    <div id="source" class="small muted"></div>
+    <div class="small" style="margin-top:6px"><a href="https://web.pcc.gov.tw/" target="_blank" rel="noopener" id="t-official"></a></div>
+  </section>
+
+  <section class="card">
+    <h2 id="t-search-h"></h2>
+    <div class="row">
+      <input id="q" class="grow">
+      <select id="kind"><option value="title"></option><option value="company"></option></select>
+      <button id="search"></button>
+    </div>
+    <div class="row">
+      <input id="date" type="date">
+      <select id="type">
+        <option value="all"></option><option value="tender"></option>
+        <option value="award"></option><option value="failed"></option>
+      </select>
+      <button id="bydate" class="secondary"></button>
+      <button id="analyze" class="secondary"></button>
+      <a id="csv" href="#" download></a>
+    </div>
+    <div id="status" class="small muted"></div>
+    <div class="scroll"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+
+  <section class="card" id="analysis-card" hidden>
+    <h2 id="t-analysis-h"></h2>
+    <div id="analysis" class="small"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="t-rules-h"></h2>
+    <div class="row">
+      <input id="r-name" class="grow"><input id="r-keyword" class="grow">
+      <input id="r-agency" class="grow"><input id="r-region">
+    </div>
+    <div class="row">
+      <input id="r-min" type="number" min="0"><input id="r-max" type="number" min="0">
+      <select id="r-kind"><option value="tender"></option><option value="award"></option><option value="all"></option></select>
+      <button id="r-add"></button>
+      <button id="r-match" class="secondary"></button>
+    </div>
+    <div id="rules" class="small"></div>
+    <div id="match" class="small"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="t-note-h"></h2>
+    <div id="t-note" class="small muted"></div>
+  </section>
+</main>
+<script>
+const I18N = {
+zh:{title:"台灣政府採購雷達",subtitle:"標案／決標公開資料・機會訂閱・紅旗統計提示・機關廠商彙總（非官方，HHHuang，MIT）",
+source_h:"資料來源",official:"政府電子採購網（官方）",search_h:"查詢標案與決標",q_ph:"標案名稱關鍵字（如 水利工程）",
+kind_title:"依標案名稱",kind_company:"依廠商名稱",search:"搜尋",bydate:"依日期瀏覽",analyze:"紅旗與彙總分析",
+type_all:"全部公告",type_tender:"招標公告",type_award:"決標公告",type_failed:"無法決標",csv:"匯出 CSV",
+th:["日期","類型","標案名稱","機關","預算","決標","得標廠商","提示"],
+analysis_h:"紅旗與關係彙總",rules_h:"機會訂閱規則（本機）",
+r_name:"規則名稱",r_keyword:"關鍵字",r_agency:"機關關鍵字",r_region:"地區（如 桃園市）",
+r_min:"金額下限",r_max:"金額上限",r_add:"新增規則",r_match:"以所選日期比對",del:"刪除",hits:"筆符合",
+note_h:"誠實邊界",note:"資料經 g0v 社群鏡像取得（免金鑰），正式公告以政府電子採購網為準，鏡像可能落後。紅旗（單一投標、決標接近預算、短期重複得標等）僅為統計提示，不是違法認定；無資料時為無法判讀，不代表安全。聯絡人、電話、廠商地址等個資欄位一律丟棄。本機 127.0.0.1 無登入，勿直接公開至網際網路。",
+loading:"載入中…",failed:"無法判讀：上游無法連線或無資料，請至官方網站查詢。",total:"筆",
+latest:"最新資料",notices:"公告總數",keyless:"免金鑰",flag_counts:"紅旗統計",top_agencies:"機關彙總（依決標金額）",
+top_vendors:"廠商彙總（依決標金額）",repeat_pairs:"短期重複得標組合（同機關＋同廠商 ≥2）",
+wins:"得標次數",sum:"決標金額合計",repeat:"重複得標提示",no_rules:"尚無規則。",enabled:"啟用"},
+en:{title:"Taiwan Procurement Radar",subtitle:"Tender & award notices, opportunity rules, statistical red-flag hints, agency-vendor summaries (unofficial, HHHuang, MIT)",
+source_h:"Data source",official:"Government e-Procurement System (official)",search_h:"Search tenders and awards",q_ph:"Title keyword (source data is in Chinese)",
+kind_title:"By title",kind_company:"By company",search:"Search",bydate:"Browse by date",analyze:"Red flags & summary",
+type_all:"All notices",type_tender:"Tender notices",type_award:"Award notices",type_failed:"Failed tenders",csv:"Export CSV",
+th:["Date","Type","Title (source text)","Agency (source text)","Budget","Award","Winner","Hints"],
+analysis_h:"Red flags and relationship summary",rules_h:"Opportunity subscription rules (local)",
+r_name:"Rule name",r_keyword:"Keyword",r_agency:"Agency keyword",r_region:"Region (e.g. county name)",
+r_min:"Min amount",r_max:"Max amount",r_add:"Add rule",r_match:"Match selected date",del:"Delete",hits:"matches",
+note_h:"Honest limits",note:"Data comes via the g0v community mirror (keyless); the official PCC site prevails and the mirror may lag. Red flags (single bidder, award near budget, repeat wins) are statistical hints only, not a finding of wrongdoing; missing data means cannot judge, never safe. Contact persons, phone numbers and vendor addresses are dropped. Binds 127.0.0.1 with no login; do not expose directly to the internet.",
+loading:"Loading...",failed:"Cannot judge: upstream unavailable or no data; check the official site.",total:"records",
+latest:"Latest data",notices:"Total notices",keyless:"keyless",flag_counts:"Red-flag counts",top_agencies:"Agencies by award total",
+top_vendors:"Vendors by award total",repeat_pairs:"Repeat agency-vendor pairs (>=2 wins)",
+wins:"wins",sum:"award total",repeat:"repeat-winner hint",no_rules:"No rules yet.",enabled:"enabled"}
+};
+const FLAGS={award_near_budget:["決標接近預算","award near budget"],award_over_budget:["決標超過預算","award over budget"],
+single_company_in_notice:["公告僅一家廠商","single company in notice"],single_bidder:["單一投標","single bidder"],
+round_award_amount:["決標整數金額","round award amount"],failed_tender:["無法決標","failed tender"]};
+let lang=localStorage.getItem("tpr-lang")||"zh";
+const $=id=>document.getElementById(id);
+const t=()=>I18N[lang];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=n=>n==null?"—":Number(n).toLocaleString("en-US");
+function applyLang(){
+  document.documentElement.lang=lang==="zh"?"zh-Hant":"en";
+  $("lang").value=lang;
+  $("lang").options[0].text=lang==="zh"?"繁體中文":"Traditional Chinese";
+  $("status").textContent="";$("tbody").innerHTML="";$("match").innerHTML="";
+  $("analysis-card").hidden=true;$("analysis").innerHTML="";
+  $("t-title").textContent=t().title;$("t-subtitle").textContent=t().subtitle;
+  $("t-source-h").textContent=t().source_h;$("t-official").textContent=t().official;
+  $("t-search-h").textContent=t().search_h;$("q").placeholder=t().q_ph;
+  $("kind").options[0].text=t().kind_title;$("kind").options[1].text=t().kind_company;
+  $("search").textContent=t().search;$("bydate").textContent=t().bydate;$("analyze").textContent=t().analyze;
+  const ty=$("type");ty.options[0].text=t().type_all;ty.options[1].text=t().type_tender;
+  ty.options[2].text=t().type_award;ty.options[3].text=t().type_failed;
+  $("csv").textContent=t().csv;
+  $("thead").innerHTML=t().th.map(h=>`<th>${esc(h)}</th>`).join("");
+  $("t-analysis-h").textContent=t().analysis_h;$("t-rules-h").textContent=t().rules_h;
+  $("r-name").placeholder=t().r_name;$("r-keyword").placeholder=t().r_keyword;
+  $("r-agency").placeholder=t().r_agency;$("r-region").placeholder=t().r_region;
+  $("r-min").placeholder=t().r_min;$("r-max").placeholder=t().r_max;
+  const rk=$("r-kind");rk.options[0].text=t().type_tender;rk.options[1].text=t().type_award;rk.options[2].text=t().type_all;
+  $("r-add").textContent=t().r_add;$("r-match").textContent=t().r_match;
+  $("t-note-h").textContent=t().note_h;$("t-note").textContent=t().note;
+  updateCsv();loadInfo();loadRules();
+}
+function dateVal(){return ($("date").value||"").replaceAll("-","");}
+function updateCsv(){
+  const q=$("q").value.trim();
+  $("csv").href=q?`/api/export.csv?q=${encodeURIComponent(q)}&kind=${$("kind").value}&type=${$("type").value}`
+                 :`/api/export.csv?date=${dateVal()}&type=${$("type").value}`;
+}
+async function getJson(url){
+  const r=await fetch(url);const j=await r.json();
+  if(!r.ok)throw new Error(j.error||r.status);
+  return j;
+}
+function renderRecords(recs){
+  $("tbody").innerHTML=recs.map(r=>`<tr>
+    <td>${esc(r.date)}</td>
+    <td><span class="badge ${r.award_amount!=null?"award":"tender"} data">${esc(r.notice_type)}</span></td>
+    <td class="data">${esc(r.title)}<div class="muted">${esc(r.job_number)} · ${esc(r.category)}</div></td>
+    <td class="data">${esc(r.unit_name)}<div class="muted">${esc(r.dept_name)} ${esc(r.region)}</div></td>
+    <td>${money(r.budget_amount)}</td>
+    <td>${money(r.award_amount)}${r.award_ratio!=null?`<div class="muted">${(r.award_ratio*100).toFixed(1)}%</div>`:""}</td>
+    <td class="data">${esc((r.winners||[]).join(", "))}</td>
+    <td>${(r.flags||[]).map(f=>`<span class="badge flag">${esc((FLAGS[f]||[f,f])[lang==="zh"?0:1])}</span>`).join("")}</td>
+  </tr>`).join("");
+}
+async function loadInfo(){
+  try{const j=await getJson("/api/info");
+    $("source").innerHTML=`${lang==="zh"?"政府電子採購網公開公告（g0v 社群鏡像）":"PCC public notices via g0v community mirror"} · ${t().keyless} · ${t().latest}: ${esc(j.latest_data_time)} · ${t().notices}: ${money(j.notice_count)}`;
+    if(!$("date").value&&j.latest_data_time)$("date").value=String(j.latest_data_time).slice(0,10);
+    updateCsv();
+  }catch(e){$("source").textContent=t().failed;}
+}
+async function doSearch(){
+  $("status").textContent=t().loading;updateCsv();
+  try{const j=await getJson(`/api/search?q=${encodeURIComponent($("q").value.trim())}&kind=${$("kind").value}`);
+    renderRecords(j.records);$("status").textContent=`${j.records.length} / ${money(j.total_records)} ${t().total}`;
+  }catch(e){$("status").textContent=t().failed;}
+}
+async function doDate(){
+  $("status").textContent=t().loading;updateCsv();
+  try{const j=await getJson(`/api/date?date=${dateVal()}&type=${$("type").value}&limit=300`);
+    renderRecords(j.records);$("status").textContent=`${j.filtered} / ${j.total} ${t().total}`;
+  }catch(e){$("status").textContent=t().failed;}
+}
+async function doAnalyze(){
+  $("status").textContent=t().loading;
+  const q=$("q").value.trim();
+  const url=q?`/api/analyze?q=${encodeURIComponent(q)}&kind=${$("kind").value}`:`/api/analyze?date=${dateVal()}`;
+  try{const j=await getJson(url);$("analysis-card").hidden=false;
+    const fc=Object.entries(j.flag_counts||{}).map(([k,v])=>`<span class="badge flag">${esc((FLAGS[k]||[k,k])[lang==="zh"?0:1])}: ${v}</span>`).join(" ");
+    const ag=(j.agencies||[]).slice(0,10).map(a=>`<tr><td class="data">${esc(a.unit_name)}</td><td>${a.awards}</td><td>${money(a.award_sum)}</td></tr>`).join("");
+    const vd=(j.vendors||[]).slice(0,10).map(v=>`<tr><td class="data">${esc(v.company)}${v.repeat_winner_hint?` <span class="badge flag">${t().repeat}</span>`:""}</td><td>${v.wins}</td><td>${money(v.award_sum)}</td></tr>`).join("");
+    const pr=(j.repeat_pairs||[]).slice(0,10).map(p=>`<tr><td class="data">${esc(p.unit_name)}</td><td class="data">${esc(p.company)}</td><td>${p.wins_together}</td></tr>`).join("");
+    $("analysis").innerHTML=`<p>${t().flag_counts}: ${fc||"—"}</p>
+      <div class="grid"><div><h3>${t().top_agencies}</h3><table>${ag}</table></div>
+      <div><h3>${t().top_vendors}</h3><table>${vd}</table></div></div>
+      <h3>${t().repeat_pairs}</h3><table>${pr}</table>
+      <p class="muted">${esc(lang==="zh"?j.disclaimer_zh:j.disclaimer_en)}</p>`;
+    $("status").textContent=`${j.records} ${t().total}`;
+  }catch(e){$("status").textContent=t().failed;}
+}
+async function loadRules(){
+  try{const j=await getJson("/api/rules");
+    $("rules").innerHTML=j.rules.length?j.rules.map(r=>`<div class="row">
+      <b class="data">${esc(r.name)}</b><span class="muted data">${esc(r.keyword)} ${esc(r.agency)} ${esc(r.region)}
+      ${r.min_amount??""}–${r.max_amount??""} ${esc(r.kind)} ${r.enabled?t().enabled:""}</span>
+      <button class="danger" onclick="delRule('${esc(r.id)}')">${t().del}</button></div>`).join("")
+      :`<span class="muted">${t().no_rules}</span>`;
+  }catch(e){$("rules").textContent=t().failed;}
+}
+async function delRule(id){await fetch(`/api/rules/${id}`,{method:"DELETE"});loadRules();}
+$("r-add").onclick=async()=>{
+  const body={id:"",name:$("r-name").value.trim(),keyword:$("r-keyword").value.trim(),
+    agency:$("r-agency").value.trim(),region:$("r-region").value.trim(),
+    min_amount:$("r-min").value?Number($("r-min").value):null,
+    max_amount:$("r-max").value?Number($("r-max").value):null,
+    kind:$("r-kind").value,enabled:true};
+  await fetch("/api/rules",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  loadRules();
+};
+$("r-match").onclick=async()=>{
+  $("match").textContent=t().loading;
+  try{const j=await getJson(`/api/rules/match?date=${dateVal()}`);
+    $("match").innerHTML=j.matches.map(m=>`<p><b class="data">${esc(m.rule_name)}</b>: ${m.count} ${t().hits}</p>`+
+      m.records.slice(0,20).map(r=>`<div class="data">· ${esc(r.title)} (${esc(r.unit_name)}, ${money(r.budget_amount??r.award_amount)})</div>`).join("")).join("");
+  }catch(e){$("match").textContent=t().failed;}
+};
+$("search").onclick=doSearch;$("bydate").onclick=doDate;$("analyze").onclick=doAnalyze;
+$("q").oninput=updateCsv;$("date").onchange=updateCsv;$("type").onchange=updateCsv;
+$("lang").onchange=()=>{lang=$("lang").value;localStorage.setItem("tpr-lang",lang);applyLang();};
+applyLang();
+</script>
+</body>
+</html>

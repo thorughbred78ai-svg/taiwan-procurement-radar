@@ -1,0 +1,8 @@
+[Unit]
+Description=Taiwan Procurement Radar socket
+
+[Socket]
+ListenStream=127.0.0.1:8930
+
+[Install]
+WantedBy=sockets.target

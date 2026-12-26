@@ -1,0 +1,24 @@
+[package]
+name = "taiwan-procurement-radar"
+version = "1.0.0"
+edition = "2021"
+description = "台灣政府採購雷達 / Taiwan Procurement Radar: tender & award notices, opportunity subscription rules, statistical red-flag hints and agency-vendor summaries from public procurement data (keyless)"
+license = "MIT"
+
+[features]
+default = ["mimalloc"]
+mimalloc = ["dep:mimalloc"]
+
+[dependencies]
+mimalloc = { version = "3", optional = true, default-features = false }
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

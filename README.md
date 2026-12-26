@@ -1,0 +1,88 @@
+# 台灣政府採購雷達 / Taiwan Procurement Radar
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-axum-orange.svg)](https://www.rust-lang.org/)
+[![Creator](https://img.shields.io/badge/Creator-HHHuang-blue.svg)](https://github.com/thorughbred78ai-svg)
+
+[繁體中文](#繁體中文) | [English](#english)
+
+![screenshot](docs/screenshot.png)
+
+## 繁體中文
+
+查詢政府採購標案與決標公開資料、設定機會訂閱規則、看紅旗統計提示與
+機關／廠商關係彙總，免金鑰、本機執行。
+
+### 功能
+- 標案／決標查詢：依標案名稱或廠商名稱搜尋、依日期瀏覽全部公告類型
+- 機會訂閱規則：關鍵字／機關／地區／金額區間，本機 CRUD（`data/rules.json`），
+  以任一日期公告比對符合機會；Telegram 推播範例見 `telegram/`
+- 紅旗統計提示：單一投標、公告僅一家廠商、決標接近或超過預算、整數決標金額、
+  無法決標、短期重複得標與同機關＋同廠商重複組合（**僅為統計提示，非違法認定**）
+- 機關／廠商彙總：決標次數與金額排行；CSV 匯出
+- 標案明細：投標廠商家數等欄位，聯絡人／電話／廠商地址等個資欄位一律丟棄
+
+### 資料來源（2026-12-26 實測）
+- 官方：[政府電子採購網](https://web.pcc.gov.tw/)（行政院公共工程委員會）。
+  官方網站無公開 JSON API；data.gov.tw API 實測需 Authorization Key。
+- 實際抓取：g0v 社群鏡像 `https://pcc-api.openfun.app`，免金鑰。
+  實測最新資料 2026-12-24、公告數約 1,480 萬；單日公告約 4,099 筆。
+  鏡像為第三方整理，可能落後官方網站，正式公告以官方為準。
+
+### 快速開始
+```bash
+cargo run --release        # http://127.0.0.1:8930（免金鑰）
+```
+或下載 Release binary 執行。systemd socket activation 範例見 `systemd/`
+（idle 600 秒自動退出）。`IDLE_TIMEOUT_SECS=0` 可停用 idle 退出。
+
+### 誠實邊界
+- 非官方工具；紅旗僅為統計提示，不是違法認定，請查閱官方公告原文與採購程序
+- 上游無法連線或無資料一律「無法判讀」，不代表沒有標案、也不代表安全
+- 地區由機關名稱前綴推得，中央機關等無法判讀時留空
+- 個資欄位（聯絡人、電話、電子郵件、廠商地址）丟棄不回傳、不儲存
+- 本機 127.0.0.1 無登入，勿直接公開至網際網路
+
+Creator: HHHuang。相關專案見 [台灣水資源開放系列](https://github.com/thorughbred78ai-svg/taiwan-water-open-series)。
+
+## English
+
+Search Taiwan government tender and award notices, keep local opportunity
+subscription rules, and review statistical red-flag hints plus agency/vendor
+summaries. Keyless and local-first.
+
+### Features
+- Tender/award search by title or company; browse all notice types by date
+- Opportunity rules: keyword / agency / region / amount range, local CRUD
+  (`data/rules.json`), matched against any day's notices; Telegram example
+  in `telegram/`
+- Red-flag hints: single bidder, single company in notice, award near or
+  over budget, round award amount, failed tender, repeat wins and repeat
+  agency-vendor pairs (**statistical hints only, not a finding of wrongdoing**)
+- Agency/vendor aggregates and CSV export
+- Tender detail with bidder counts; contact persons, phone numbers and
+  vendor addresses are dropped
+
+### Data source (verified 2026-12-26)
+- Official: [Government e-Procurement System](https://web.pcc.gov.tw/)
+  (Public Construction Commission). It has no public JSON API; the
+  data.gov.tw API required an Authorization key when tested.
+- Fetched from the g0v community mirror `https://pcc-api.openfun.app`,
+  keyless. Latest data 2026-12-24, about 14.8M notices, about 4,099
+  notices on that day. The mirror may lag the official site, which prevails.
+
+### Quick start
+```bash
+cargo run --release        # http://127.0.0.1:8930 (no key needed)
+```
+Or run the Release binary. See `systemd/` for socket activation
+(idle-exit after 600s; `IDLE_TIMEOUT_SECS=0` disables it).
+
+### Honest limits
+- Unofficial tool; red flags are statistical hints, not wrongdoing findings
+- Upstream failure means "cannot judge", never "no tenders" or "safe"
+- Region is inferred from the agency-name prefix; blank when unknown
+- Personal-data fields are dropped, never returned or stored
+- Binds 127.0.0.1 with no login; do not expose directly to the internet
+
+Creator: HHHuang. See also the [Taiwan Water Open Series](https://github.com/thorughbred78ai-svg/taiwan-water-open-series).
