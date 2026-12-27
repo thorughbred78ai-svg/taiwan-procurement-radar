@@ -1,6 +1,6 @@
 [package]
 name = "taiwan-procurement-radar"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "台灣政府採購雷達 / Taiwan Procurement Radar: tender & award notices, opportunity subscription rules, statistical red-flag hints and agency-vendor summaries from public procurement data (keyless)"
 license = "MIT"
