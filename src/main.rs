@@ -21,8 +21,7 @@
 // 本機 127.0.0.1 無登入，訂閱規則存於 data/rules.json，勿直接公開至網際網路。
 
 #[cfg(feature = "mimalloc")]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+service_core::define_global_allocator!();
 
 use axum::{
     extract::{Path, Query, State},
@@ -59,24 +58,11 @@ fn now_epoch() -> i64 {
 }
 
 fn url_encode(s: &str) -> String {
-    let mut out = String::new();
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(b as char)
-            }
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
+    tw_data_utils::url_encode(s)
 }
 
 fn csv_escape(s: &str) -> String {
-    if s.contains([',', '"', '\n']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
+    tw_data_utils::csv_escape(s)
 }
 
 fn is_pii_key(k: &str) -> bool {
@@ -817,15 +803,10 @@ async fn main() {
         .with_state(state.clone());
 
     // systemd socket activation (fd 3) or direct bind 127.0.0.1:8930
-    let listener = if std::env::var("LISTEN_FDS").map(|v| v != "0").unwrap_or(false) {
-        use std::os::unix::io::FromRawFd;
-        let std_listener = unsafe { std::net::TcpListener::from_raw_fd(3) };
-        if let Err(e) = std_listener.set_nonblocking(true) { eprintln!("error: socket-activation listener: {e}"); std::process::exit(1); }
-        match tokio::net::TcpListener::from_std(std_listener) { Ok(v) => v, Err(e) => { eprintln!("error: socket-activation listener: {e}"); std::process::exit(1); } }
-    } else {
-        let port: u16 =
-            std::env::var("PORT").ok().and_then(|s| s.parse().ok()).unwrap_or(8930);
-        match tokio::net::TcpListener::bind(std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{port}"))).await { Ok(v) => v, Err(e) => { eprintln!("error: cannot bind: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); } }
+    let addr = service_core::bind_from_env(8930);
+    let listener = match service_core::runtime::make_listener(&addr).await {
+        Ok(v) => v,
+        Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
     };
     eprintln!("taiwan-procurement-radar listening on {:?}", listener.local_addr());
 
