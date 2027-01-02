@@ -3,6 +3,9 @@
 All notable changes to taiwan-procurement-radar are documented here.
 Format: Keep a Changelog; versioning: SemVer.
 
+## [1.1.0] - 2027-01-02
+- Procurement Act procedure check (`/check`, POST `/api/check`, `/api/check/thresholds`): amount tiers, tender-period minima, bid-bond cap, objection/complaint deadlines, WTO GPA applicability (2025-2026 thresholds, expiry flagged). OCDS 1.1 export `/api/export.ocds.json` + `docs/OCDS-MAPPING.md` (TW/OCDS/UNCITRAL method mapping). Screening aid, not legal advice.
+
 ## [Unreleased]
 - hh-spec-v2 unified-spec migration (docs/CI/checker; no behaviour change).
 

@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>採購法檢核 × GPA/OCDS / Procurement Check</title>
+<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;line-height:1.6}
+label{display:block;margin:10px 0 4px}select,input{padding:8px;width:100%;box-sizing:border-box}
+button{padding:10px 18px;margin-top:14px;cursor:pointer}pre{white-space:pre-wrap;background:#8882;padding:12px;border-radius:8px}
+.card{border:1px solid #8886;border-radius:12px;padding:16px;margin:14px 0}</style></head><body>
+<h1 id="h"></h1><p id="sub"></p>
+<button id="lang" type="button">English</button>
+<div class="card">
+<label id="l-cat"></label><select id="cat">
+<option value="works">工程 / Works</option><option value="goods">財物 / Goods</option>
+<option value="services">勞務 / Services</option></select>
+<label id="l-amt"></label><input id="amt" type="number" min="0" value="6000000">
+<label id="l-method"></label><select id="method">
+<option value="open">公開招標 / Open</option><option value="selective">選擇性招標 / Selective</option>
+<option value="limited">限制性招標 / Limited</option><option value="direct">小額逕洽 / Direct</option></select>
+<label id="l-annex"></label><select id="annex">
+<option value="">未知 / Unknown</option><option value="1">附件一 中央 / Annex 1 central</option>
+<option value="2">附件二 省/直轄市 / Annex 2</option><option value="3">附件三 其他機關 / Annex 3</option>
+<option value="0">不在清單 / Not listed</option></select>
+<label id="l-subj"></label><select id="subj">
+<option value="">未知 / Unknown</option><option value="true">是 / Yes</option>
+<option value="false">否 / No</option></select>
+<button id="go" type="button"></button>
+</div>
+<div id="out"></div>
+<p><a href="/">← 採購雷達 / Radar</a> · <a href="/api/check/thresholds">/api/check/thresholds</a> ·
+<a href="/api/export.ocds.json?date=20261224">OCDS export example</a></p>
+<script>
+let lang=localStorage.getItem("tpr-lang")||"zh";
+const T={zh:{h:"台灣採購法檢核 × WTO GPA 國際對照",sub:"檢核輔助，非法律意見；cannot_judge 不代表合規。GPA 門檻為 2025-2026 公告值，逾期以工程會最新公告為準。",
+cat:"採購類別",amt:"預算金額（新臺幣）",method:"招標方式",annex:"GPA 機關附件",subj:"標的在 GPA 承諾開放範圍？",go:"檢核"},
+en:{h:"Taiwan Procurement Act Check × WTO GPA",sub:"Screening aid, not legal advice; cannot_judge never means compliant. GPA thresholds are 2025-2026 published values.",
+cat:"Category",amt:"Budget (TWD)",method:"Method",annex:"GPA annex",subj:"Subject covered by GPA schedule?",go:"Check"}};
+function apply(){const t=T[lang];h.textContent=t.h;sub.textContent=t.sub;
+document.getElementById("l-cat").textContent=t.cat;document.getElementById("l-amt").textContent=t.amt;
+document.getElementById("l-method").textContent=t.method;document.getElementById("l-annex").textContent=t.annex;
+document.getElementById("l-subj").textContent=t.sub;go.textContent=t.go;
+document.getElementById("lang").textContent=lang==="zh"?"English":"繁體中文";
+document.documentElement.lang=lang==="zh"?"zh-Hant":"en";}
+document.getElementById("lang").onclick=()=>{lang=lang==="zh"?"en":"zh";localStorage.setItem("tpr-lang",lang);apply();};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+go.onclick=async()=>{const body={category:cat.value,amount_twd:Number(amt.value)||null,method:method.value,
+gpa_annex:annex.value===""?null:Number(annex.value),gpa_subject_covered:subj.value===""?null:subj.value==="true"};
+const r=await fetch("/api/check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+const j=await r.json();const g=j.gpa||{};
+out.innerHTML=`<div class="card"><b>${lang==="zh"?"級距":"Tier"}: ${esc(j.tier)}</b> · GPA: ${esc(g.status)}<br>${esc(lang==="zh"?g.zh:g.en)}</div>`+
+(j.items||[]).map(i=>`<div class="card"><b>${esc(i.code)}</b> [${esc(i.status)}]<br>${esc(lang==="zh"?i.zh:i.en)}<br><small>${esc(i.basis)}</small></div>`).join("")+
+`<p>${esc(lang==="zh"?j.disclaimer_zh:j.disclaimer_en)}</p>`;};
+apply();
+</script></body></html>

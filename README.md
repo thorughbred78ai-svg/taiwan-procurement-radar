@@ -37,6 +37,7 @@
   無法決標、短期重複得標與同機關＋同廠商重複組合（**僅為統計提示，非違法認定**）
 - 機關／廠商彙總：決標次數與金額排行；CSV 匯出
 - 標案明細：投標廠商家數等欄位，聯絡人／電話／廠商地址等個資欄位一律丟棄
+- **採購法檢核 × GPA/OCDS 國際對照**（`/check`、POST `/api/check`）：金額級距（公告150萬/查核/巨額）、等標期、押標金上限、異議申訴期限、WTO GPA 三條件適用判定（2025-2026 門檻公告值，逾期標示需更新）；標案 OCDS 1.1 匯出 `/api/export.ocds.json`，對照見 `docs/OCDS-MAPPING.md`。檢核輔助非法律意見，cannot_judge 不代表合規
 
 ### 資料來源（2026-12-26 實測）
 - 官方：[政府電子採購網](https://web.pcc.gov.tw/)（行政院公共工程委員會）。
@@ -78,6 +79,7 @@ summaries. Keyless and local-first.
 - Agency/vendor aggregates and CSV export
 - Tender detail with bidder counts; contact persons, phone numbers and
   vendor addresses are dropped
+- **Procurement Act check × GPA/OCDS** (`/check`, POST `/api/check`): amount tiers, tender-period minima, bid-bond cap, objection/complaint deadlines, WTO GPA applicability (annex × subject × amount; 2025-2026 published thresholds, expiry flagged); OCDS 1.1 export `/api/export.ocds.json` (see `docs/OCDS-MAPPING.md`). Screening aid, not legal advice; cannot_judge never means compliant
 
 ### Data source (verified 2026-12-26)
 - Official: [Government e-Procurement System](https://web.pcc.gov.tw/)

@@ -36,3 +36,9 @@ Rule body example:
 {"id":"","name":"Taoyuan water","keyword":"水利","agency":"","region":"桃園市",
  "min_amount":1000000,"max_amount":null,"kind":"tender","enabled":true}
 ```
+
+## Procurement Act check / 採購法檢核 (v1.1.0)
+- `GET /check` bilingual check page
+- `POST /api/check` body `{category: works|goods|services, amount_twd, agency_level, method: open|selective|limited|direct, gpa_annex: 1|2|3|0|null, gpa_subject_covered: bool|null}` → tier, items (bilingual, legal basis), GPA verdict. Screening aid, not legal advice.
+- `GET /api/check/thresholds` verified thresholds + TW/OCDS/UNCITRAL method mapping
+- `GET /api/export.ocds.json?date=YYYYMMDD|q=keyword` OCDS 1.1 release package (missing fields declared, never fabricated)

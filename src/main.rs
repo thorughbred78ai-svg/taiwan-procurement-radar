@@ -37,6 +37,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const INDEX: &str = include_str!("index.html");
+const CHECK_PAGE: &str = include_str!("check.html");
+mod check;
 const MIRROR: &str = "https://pcc-api.openfun.app";
 const OFFICIAL: &str = "https://web.pcc.gov.tw/";
 const APP_UA: &str = "Mozilla/5.0 (compatible; taiwan-procurement-radar/1.0; open source)";
@@ -762,6 +764,24 @@ async fn api_rules_match(State(state): State<Arc<AppState>>, Query(q): Query<Sea
     }
 }
 
+async fn check_page() -> Html<&'static str> { Html(CHECK_PAGE) }
+async fn api_check(Json(input): Json<check::CheckInput>) -> Response {
+    Json(check::run_check(&input, now_epoch())).into_response()
+}
+async fn api_check_thresholds() -> Response {
+    Json(check::thresholds_json(now_epoch())).into_response()
+}
+async fn api_export_ocds(State(state): State<Arc<AppState>>, Query(q): Query<SearchQ>) -> Response {
+    match dataset_for(&state, &q).await {
+        Ok((_scope, recs)) => {
+            let recs = filter_records(recs, &q);
+            let vals: Vec<Value> = recs.iter().take(2000).map(record_json).collect();
+            Json(check::ocds_package(&vals, now_epoch())).into_response()
+        }
+        Err(e) => err_json(StatusCode::BAD_GATEWAY, &e),
+    }
+}
+
 async fn healthz() -> Json<Value> {
     Json(json!({ "status": "ok", "service": "taiwan-procurement-radar",
                  "version": env!("CARGO_PKG_VERSION") }))
@@ -821,6 +841,10 @@ async fn main() {
         .route("/api/tender", get(api_tender))
         .route("/api/analyze", get(api_analyze))
         .route("/api/export.csv", get(api_export_csv))
+        .route("/check", get(check_page))
+        .route("/api/check", axum::routing::post(api_check))
+        .route("/api/check/thresholds", get(api_check_thresholds))
+        .route("/api/export.ocds.json", get(api_export_ocds))
         .route("/api/rules", get(api_rules_list).post(api_rules_create))
         .route("/api/rules/match", get(api_rules_match))
         .route("/api/rules/{id}", put(api_rules_update).delete(api_rules_delete))
