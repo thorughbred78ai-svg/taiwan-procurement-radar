@@ -1,6 +1,6 @@
 # Dependency audit / 依賴稽核
 
-Creator: HHHuang. License: MIT.
+Creator: HHHuang. License: MIT OR Apache-2.0.
 
 ```bash
 cargo install cargo-audit   # once
